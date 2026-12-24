@@ -1033,7 +1033,7 @@
               <button id="inv-add-btn" class="btn btn-blue" type="button">+ Add New Variant</button>
               <button id="inv-delete-selected-btn" class="btn btn-danger btn-sm hidden" type="button">Delete Selected (0)</button>
               <button id="inv-clear-all-btn" class="btn btn-danger btn-sm" type="button">Clear All Stock</button>
-              <button id="inv-restore-deleted-btn" class="btn btn-primary btn-sm hidden" type="button">Restore Deleted Stock (0)</button>
+              <button id="inv-restore-deleted-btn" class="btn btn-primary btn-sm" type="button">Restore Stock (0)</button>
             </div>
           </div>
 
@@ -2584,8 +2584,8 @@
         const restoreBtn = $("inv-restore-deleted-btn");
         if (restoreBtn) {
           const archivedCount = DB.products.filter((p) => !p.is_active).length;
-          restoreBtn.textContent = `Restore Deleted Stock (${archivedCount})`;
-          restoreBtn.classList.toggle("hidden", archivedCount === 0);
+          restoreBtn.textContent = `Restore Stock (${archivedCount})`;
+          restoreBtn.classList.remove("hidden");
         }
       }
 
@@ -2645,7 +2645,15 @@
       if ($("inv-restore-deleted-btn")) {
         $("inv-restore-deleted-btn").addEventListener("click", () => {
           const archived = DB.products.filter((p) => !p.is_active);
-          if (!archived.length) { showToast("No deleted stock found to restore.", true); return; }
+          if (!archived.length) {
+            openModal(`
+              <div class="modal-header"><h3>Restore Deleted Stock (0 items)</h3><button class="btn btn-ghost btn-sm" data-close-modal type="button">✕</button></div>
+              <p style="font-size:13.5px;color:var(--text-muted);margin:10px 0 14px;">There are currently <strong>0</strong> deleted medicines stored on this device.</p>
+              <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 16px;">If you deleted items on another phone or earlier, tap <strong>Settings → Same Gmail Cloud Sync → Pull Data</strong> or restore your <strong>.json backup file</strong>, then open Restore Stock again.</p>
+              <div class="modal-footer"><button type="button" class="btn btn-primary" data-close-modal>OK</button></div>
+            `, "modal-sm");
+            return;
+          }
           const undatedCount = archived.filter((p) => !p.deleted_at).length;
           const uniqueDates = [...new Set(archived.map((p) => p.deleted_at ? String(p.deleted_at).slice(0, 10) : "").filter(Boolean))].sort().reverse();
           const defaultDate = uniqueDates[0] || todayIso(0);
